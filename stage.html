@@ -1506,6 +1506,10 @@ addEventListener("keydown", e => {
     SAMPLER = { until: performance.now() + 4000, r: [], h8: [], h12: [], h16: [], h20: [], s: [], a: [] };
     toast("OMNI sampler: hold the pose for 4 seconds…", 4000);
   }
+  if (e.key === "l" || e.key === "L") {
+    CLAPSAMP = { until: performance.now() + 4000, rows: [] };
+    toast("CLAP sampler: start apart, then clap with open hands and fingers up…", 4000);
+  }
 });
 
 function toScreen(lm) {
@@ -2681,6 +2685,10 @@ async function boot() {
             const A = cursors[cids[0]], B = cursors[cids[1]];
             CLAPSAMP.rows.push({ t: now,
               d: Math.hypot(A.x - B.x, A.y - B.y),
+              w: Math.hypot((A.wristX || 0) - (B.wristX || 0),
+                            (A.wristY || 0) - (B.wristY || 0)),
+              m: Math.hypot((A.mcpX || 0) - (B.mcpX || 0),
+                            (A.mcpY || 0) - (B.mcpY || 0)),
               ax: A.x, ay: A.y, bx: B.x, by: B.y,
               o: ((A.softOpen || now - (A.lastSoftT || 0) < 250) &&
                   (B.softOpen || now - (B.lastSoftT || 0) < 250)) ? 1 : 0,
@@ -2703,12 +2711,15 @@ async function boot() {
               }
             const dMax = Math.max(...R.map(r => r.d)) / W;
             const dMin = Math.min(...R.map(r => r.d)) / W;
+            const wMin = Math.min(...R.map(r => r.w)) / W;
+            const mMin = Math.min(...R.map(r => r.m)) / W;
             const wide = R.filter(r => r.d > W * 0.25);
             const openPct = wide.length ? Math.round(
               100 * wide.filter(r => r.o).length / wide.length) : -1;
             const pinchPct = Math.round(
               100 * R.filter(r => r.p).length / R.length);
-            let line = `CLAP dmax ${dMax.toFixed(2)}W dmin ${dMin.toFixed(2)}W`;
+            let line = `CLAP dmax ${dMax.toFixed(2)}W dmin ${dMin.toFixed(2)}W` +
+              ` · wmin ${wMin.toFixed(2)}W · mmin ${mMin.toFixed(2)}W`;
             if (best && best.closed > 0) {
               const mA = Math.hypot(best.e.ax - best.s.ax,
                                     best.e.ay - best.s.ay) / best.closed;
